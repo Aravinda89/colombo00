@@ -8,7 +8,7 @@ The first area is Galle Face, plus what surrounds it: Fort, Slave Island, Beira 
 
 **[Play in your browser](https://aravinda89.github.io/colombo00/)**
 
-To play offline, download `docs/index.html` and open it. It is a single file and needs no server or install. A desktop browser and a keyboard are required.
+To play offline, download `index.html` and open it. It is a single file and needs no server or install. A desktop browser and a keyboard are required.
 
 | Key | Action |
 | --- | --- |
@@ -36,7 +36,7 @@ Phrases and place notes are in `src/content.js`. Corrections from Sinhala and Ta
 
 ```
 npm install
-npm run build    # writes docs/index.html, which GitHub Pages publishes
+npm run build    # writes index.html, which GitHub Pages publishes
 npm run serve    # http://localhost:5178
 ```
 
@@ -53,4 +53,4 @@ To cover another part of the city, change the bounding box in `data/galle-face.o
 
 ## Licences
 
-The code is MIT (see `LICENSE`). Map data is © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the [ODbL](https://opendatacommons.org/licenses/odbl/). That covers `src/map.json` and the map inside `docs/index.html`, so keep the credit on the title screen. 3D rendering uses [three.js](https://threejs.org) (MIT).
+The code is MIT (see `LICENSE`). Map data is © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under the [ODbL](https://opendatacommons.org/licenses/odbl/). That covers `src/map.json` and the map inside `index.html`, so keep the credit on the title screen. 3D rendering uses [three.js](https://threejs.org) (MIT).
