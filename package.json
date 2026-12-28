@@ -1,0 +1,15 @@
+{
+  "name": "colombo00",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "map": "node tools/convert.mjs data/raw/galle-face.osm.json src/map.json",
+    "build": "node tools/build.mjs",
+    "serve": "node tools/serve.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Colombo00: Galle Face</title>
+<style>
+:root{--ink:#0f2430;--panel:rgba(11,30,41,.86);--line:rgba(255,255,255,.14);--txt:#f5f1e6;--dim:#b9c6c8;--sun:#ffb32c;--sea:#38b2ac;--sign:#0e4f8a}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#9cc9d9;color:var(--txt);font:15px/1.45 "Segoe UI",system-ui,"Noto Sans Sinhala","Noto Sans Tamil",sans-serif}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+.hud{position:fixed;pointer-events:none;transition:opacity .3s}.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+body:not(.playing) .hud{opacity:0}
+#where{left:18px;top:18px}#street{display:inline-block;background:var(--sign);border:2px solid #fff;outline:2px solid var(--sign);border-radius:4px;padding:5px 16px 6px;font-weight:600;font-size:19px}#area{margin-top:9px;font-size:14px;text-shadow:0 1px 4px #000a,0 0 12px #0008}#area b{color:var(--sun);font-weight:600}
+#right{right:18px;top:18px;width:min(330px,42vw)}#task{padding:13px 16px 14px}body.talking #keys,body.talking #speed{opacity:0}#task h2{margin:0 0 4px;font-size:16px;color:var(--sun);font-weight:600}#task p{margin:0;color:var(--txt)}#task small{display:block;margin-top:7px;color:var(--dim);font-size:13px}
+#mini{left:18px;bottom:18px;width:196px;height:196px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 3px 18px #0006}#mini canvas{width:100%;height:100%;display:block}
+#speed{left:226px;bottom:24px;font-size:30px;font-weight:600;text-shadow:0 2px 8px #0009}#speed span{font-size:13px;font-weight:400;margin-left:4px}
+#keys{right:18px;bottom:18px;padding:9px 13px;font-size:13px;color:var(--dim)}kbd{display:inline-block;min-width:21px;text-align:center;background:#fff2;border-radius:4px;padding:0 6px;color:#fff;font:600 12px/19px inherit;font-family:inherit}
+#prompt{left:50%;bottom:120px;transform:translateX(-50%);padding:9px 17px;font-size:16px}#prompt:empty,#coach:empty{display:none}
+#coach{left:50%;top:86px;transform:translateX(-50%);background:#b3261e;color:#fff;border-radius:8px;padding:9px 18px;font-weight:600;font-size:17px}
+#call{left:50%;top:19%;transform:translateX(-50%);text-align:center;opacity:0;padding:12px 30px 14px;min-width:240px}#call.on{opacity:1}#call .arrow{font-size:34px;line-height:1;color:var(--sun)}#call .big{font-size:32px;font-weight:700;line-height:1.2}#call .scr{font-size:20px;color:var(--dim)}#call .en{font-size:15px;color:var(--sun);min-height:22px}
+#toast{margin-top:10px;padding:13px 16px 14px;opacity:0;transform:translateX(24px);transition:.35s;border-left:4px solid var(--sea)}#toast.on{opacity:1;transform:none}#toast h3{margin:0 0 3px;color:#8fe3d6;font-size:16px;font-weight:600}#toast p{margin:0 0 6px}#toast p.tip{margin:0;color:#a9e2d8}
+.lab{position:fixed;left:0;top:0;pointer-events:none;font-size:12.5px;padding:2px 8px;border-radius:4px;background:rgba(11,30,41,.74);white-space:nowrap;will-change:transform;display:none}.lab.mark{background:var(--sun);color:#1d1503;font-weight:700;font-size:14px;padding:4px 11px}
+.sheet{position:fixed;inset:0;display:none;z-index:5}.sheet.on{display:block}
+#map{background:#8fc6d8}#map canvas{width:100%;height:100%;display:block;cursor:grab}#map .bar{position:absolute;left:18px;top:18px;padding:10px 15px}
+#book{background:rgba(8,22,30,.72)}#book .in{position:absolute;inset:5vh max(4vw,calc(50vw - 520px));background:#fbf6e9;color:var(--ink);border-radius:12px;overflow:auto;padding:26px 34px 34px}#book h1{margin:0 0 2px;font-size:26px}#book h2{margin:26px 0 8px;font-size:18px}#book table{border-collapse:collapse;width:100%}#book td,#book th{text-align:left;padding:7px 12px 7px 0;border-bottom:1px solid #0f243022;vertical-align:top}#book th{font-size:13px;color:#50636b;font-weight:600}#book .r{display:block;font-size:13px;color:#50636b}#book .pl{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}#book .pl div{border:1px solid #0f243026;border-radius:8px;padding:11px 14px;background:#fff}#book .pl b{display:block;margin-bottom:3px}#book .pl .no{background:none;color:#75858a;border-style:dashed}#book .pl i{display:block;margin-top:6px;font-style:normal;color:#0b6b62}
+#talk{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);width:min(680px,94vw);padding:20px 24px 22px;display:none;z-index:4;background:rgba(11,30,41,.96)}#talk.on{display:block}#talk h3{margin:0 0 4px;color:var(--sun);font-size:17px}#talk p{margin:0 0 14px;font-size:17px}#talk button{display:block;width:100%;text-align:left;margin-top:8px;padding:10px 14px;border-radius:8px;border:1px solid var(--line);background:#ffffff14;color:var(--txt);font:inherit;font-size:16px;cursor:pointer}#talk button:hover,#talk button:focus-visible{background:var(--sun);color:#1d1503;outline:none}#talk .k{opacity:.65;margin-right:9px}
+#title{position:fixed;inset:0;z-index:6;display:flex;align-items:flex-end;background:linear-gradient(90deg,rgba(7,24,34,.86) 0,rgba(7,24,34,.6) 38%,transparent 72%)}#title .in{padding:0 0 8vh 6vw;max-width:600px}#title h1{font-size:clamp(46px,7.4vw,92px);line-height:.95;margin:0 0 12px;letter-spacing:-.03em;font-weight:800}#title p{font-size:18px;margin:0 0 20px;max-width:46ch}#title button{font:600 19px/1 inherit;font-family:inherit;background:var(--sun);color:#1d1503;border:0;border-radius:8px;padding:16px 28px;cursor:pointer}#title button:hover,#title button:focus-visible{background:#ffc75e;outline:3px solid #fff8}#title dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:26px 0 0;font-size:14px;color:#dbe4e4}#title dt{white-space:nowrap}#title dd{margin:0}#title small{display:block;margin-top:22px;color:#b9c6c8;font-size:12.5px}#title a{color:inherit}
+body.playing #title{display:none}
+#again{margin-left:10px;background:transparent!important;color:var(--txt)!important;border:1px solid #fff6!important}#again[hidden]{display:none}
+@media(max-height:640px){#title dl{display:none}}
+@media(max-width:860px),(max-height:600px){
+body{font-size:13px}.hud#keys{display:none}#where{left:10px;top:10px;max-width:calc(100vw - min(230px,44vw) - 30px)}#street{font-size:14px;padding:3px 10px 4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#area{font-size:12px;margin-top:6px}
+#right{right:10px;top:10px;width:min(230px,44vw)}#task{padding:8px 11px 9px}#task h2,#toast h3{font-size:14px}#task small{font-size:12px;margin-top:4px}#toast{padding:8px 11px 9px;margin-top:7px}
+#mini{left:10px;bottom:10px;width:112px;height:112px;border-width:2px}#speed{left:132px;bottom:12px;font-size:21px}#prompt{bottom:58px;font-size:14px;padding:6px 12px}#coach{top:auto;bottom:96px;font-size:14px;padding:6px 12px;width:max-content;max-width:70vw;text-align:center}
+#call{top:auto;bottom:130px;padding:6px 16px 7px;min-width:0;white-space:nowrap}#call .arrow{font-size:20px}#call .big{font-size:20px}#call .scr{font-size:14px}#call .en{font-size:12px;min-height:0}
+#talk{bottom:10px;padding:12px 14px}#talk p{font-size:14px;margin-bottom:6px}#talk button{font-size:14px;padding:7px 10px;margin-top:5px}.lab{font-size:11px}.lab.mark{font-size:12px;padding:3px 8px}
+#title{background:rgba(7,24,34,.62)}#title .in{padding:0 22px 22px}#title p{font-size:15px;margin-bottom:14px}#title button{font-size:16px;padding:12px 18px}#title small{margin-top:14px}#book .in{inset:12px;padding:16px 18px}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<div id="labels"></div>
+<div class="hud" id="where"><div id="street">Galle Face</div><div id="area"></div></div>
+<div class="hud" id="right"><div class="panel" id="task"><h2></h2><p></p><small></small></div><div class="panel" id="toast"></div></div>
+<div class="hud" id="mini"><canvas width="392" height="392"></canvas></div>
+<div class="hud" id="speed"></div>
+<div class="hud panel" id="keys"></div>
+<div class="hud panel" id="prompt"></div>
+<div class="hud" id="coach"></div>
+<div class="hud panel" id="call"><div class="arrow"></div><div class="big"></div><div class="scr"></div><div class="en"></div></div>
+<div class="panel" id="talk"></div>
+<div class="sheet" id="map"><canvas></canvas><div class="bar panel"><kbd>M</kbd> close &nbsp; drag to move &nbsp; scroll to zoom</div></div>
+<div class="sheet" id="book"><div class="in"></div></div>
+<div id="title"><div class="in">
+<h1>Colombo00</h1>
+<p>Learn your way around Colombo by walking and driving it. You start on Galle Face Green, on streets drawn from the real map.</p>
+<button id="go">Start on the Green</button><button id="again" hidden>Start over</button>
+<dl><dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></dt><dd>Walk or drive</dd><dt>Mouse</dt><dd>Look around (click the game first, or drag)</dd><dt><kbd>E</kbd></dt><dd>Talk, get in, get out</dd><dt><kbd>M</kbd> <kbd>J</kbd></dt><dd>Map, and your journal of places and phrases</dd></dl>
+<small>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL. Many building heights are estimates.</small>
+</div></div>
+<!--GAME-->
+</body>
+</html>
