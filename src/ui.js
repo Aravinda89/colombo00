@@ -1,4 +1,4 @@
-import { MAP, SIZE, mapCanvas, cellAt } from './world.js';
+import { MAP, SIZE, mapCanvas, outerLand, cellAt } from './world.js';
 import { PHRASES, PLACES } from './content.js';
 import { clamp } from './util.js';
 export const $ = s => document.querySelector(s);
@@ -21,7 +21,7 @@ const mx = x => x - SIZE.X0, mz = z => z - SIZE.Z0, mini = $('#mini canvas'), g 
 const arrow = (c, s, col = '#e0342b') => { c.fillStyle = col; c.strokeStyle = '#fff'; c.lineWidth = s * .22; c.beginPath(); c.moveTo(0, -s); c.lineTo(s * .7, s * .8); c.lineTo(0, s * .42); c.lineTo(-s * .7, s * .8); c.closePath(); c.stroke(); c.fill(); };
 const pathLine = (c, R, w) => { c.beginPath(); R.pts.forEach((p, i) => i ? c.lineTo(mx(p.x), mz(p.z)) : c.moveTo(mx(p.x), mz(p.z))); c.lineCap = c.lineJoin = 'round'; c.strokeStyle = '#fff'; c.lineWidth = w * 1.7; c.stroke(); c.strokeStyle = '#1769d2'; c.lineWidth = w; c.stroke(); };
 export function drawMini(S) {
-  const s = S.drive ? 1.35 : 2.1, H = 196, rot = S.yaw - Math.PI; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#8fc6d8'; g.fillRect(0, 0, 392, 392); g.translate(H, H); g.rotate(rot); g.scale(s, s); g.translate(-mx(S.x), -mz(S.z)); g.drawImage(mapCanvas, 0, 0);
+  const s = S.drive ? 1.35 : 2.1, H = 196, rot = S.yaw - Math.PI; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#8fc6d8'; g.fillRect(0, 0, 392, 392); g.translate(H, H); g.rotate(rot); g.scale(s, s); g.translate(-mx(S.x), -mz(S.z)); g.fillStyle = '#d5d5cc'; g.fill(outerLand); g.drawImage(mapCanvas, 0, 0);
   if (S.route) pathLine(g, S.route, 5); const dot = (x, z, r, c) => { g.beginPath(); g.arc(mx(x), mz(z), r, 0, 7); g.fillStyle = c; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = r * .35; g.stroke(); };
   if (!S.drive) dot(S.tuk.x, S.tuk.z, 5, '#b3261e'); if (S.mark) { const dx = S.mark.x - S.x, dz = S.mark.z - S.z, d = Math.hypot(dx, dz), k = Math.min(1, 84 * 2.1 / s / d); dot(S.x + dx * k, S.z + dz * k, 15 / s, '#ffb32c'); }
   g.setTransform(1, 0, 0, 1, H, H); g.save(); g.rotate(rot); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, -170, 17, 0, 7); g.fill(); g.translate(0, -170); g.rotate(-rot); g.fillStyle = '#b3261e'; g.font = '700 22px Segoe UI,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('N', 0, 1); g.restore(); g.rotate(rot - S.h + Math.PI); arrow(g, 15);
@@ -31,7 +31,7 @@ const labels = (() => { const best = new Map(); for (const r of MAP.roads) if (r
 export const mapOpen = () => $('#map').classList.contains('on');
 export function toggleMap(S) { const e = $('#map'); if (e.classList.toggle('on')) { document.exitPointerLock?.(); bigS = S; V.x = S.x; V.z = S.z; V.s = Math.max(.7, innerHeight / 1500); drawBig(); } }
 function drawBig() {
-  const w = big.width = innerWidth * devicePixelRatio, h = big.height = innerHeight * devicePixelRatio, c = big.getContext('2d'), k = V.s * devicePixelRatio, S = bigS; c.fillStyle = '#8fc6d8'; c.fillRect(0, 0, w, h); const base = () => c.setTransform(k, 0, 0, k, w / 2 - mx(V.x) * k, h / 2 - mz(V.z) * k); base(); c.drawImage(mapCanvas, 0, 0); if (S.route) pathLine(c, S.route, 6);
+  const w = big.width = innerWidth * devicePixelRatio, h = big.height = innerHeight * devicePixelRatio, c = big.getContext('2d'), k = V.s * devicePixelRatio, S = bigS; c.fillStyle = '#8fc6d8'; c.fillRect(0, 0, w, h); const base = () => c.setTransform(k, 0, 0, k, w / 2 - mx(V.x) * k, h / 2 - mz(V.z) * k); base(); c.fillStyle = '#d5d5cc'; c.fill(outerLand); c.drawImage(mapCanvas, 0, 0); c.strokeStyle = 'rgba(15,36,48,.4)'; c.lineWidth = 2 / V.s; c.setLineDash([9 / V.s, 7 / V.s]); c.strokeRect(0, 0, SIZE.GW, SIZE.GH); c.setLineDash([]); if (S.route) pathLine(c, S.route, 6);
   const at = (x, z, r, f) => { c.save(); base(); c.translate(mx(x), mz(z)); c.scale(1 / V.s, 1 / V.s); c.rotate(r); f(); c.restore(); }, text = (t, px, col, y = 0) => { c.font = `600 ${px}px Segoe UI,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = '#fffc'; c.strokeText(t, 0, y); c.fillStyle = col; c.fillText(t, 0, y); };
   for (const l of labels) if ((l.big && l.L * V.s > 60) || l.L * V.s > 130) at(l.x, l.z, l.a, () => text(l.n, l.big ? 13 : 11.5, '#3b3a36'));
   for (const p of PLACES) at(p.x, p.z, 0, () => { const ok = S.found.has(p.id); c.beginPath(); c.arc(0, 0, 7, 0, 7); c.fillStyle = ok ? '#0b7a70' : '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = ok ? '#fff' : '#0b7a70'; c.stroke(); text(p.n, 14, '#0b4f49', -18); });

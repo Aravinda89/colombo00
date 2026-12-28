@@ -83,6 +83,9 @@ const grid = (() => {
 export const cellAt = (x, z) => { const i = Math.floor(x - X0), j = Math.floor(z - Z0); return i < 3 || j < 3 || i >= GW - 3 || j >= GH - 3 ? 3 : grid[j * GW + i]; };
 export function findFree(x, z, r = 1) { for (let d = 0; d < 80; d += 1) for (let a = 0; a < 6.28; a += .5) { const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d; if (![[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].some(([i, j]) => cellAt(px + i, pz + j))) return [px, pz]; } return [x, z]; }
 
+// Land beyond the playable area, so the map never ends in a false straight coast.
+export const outerLand = new Path2D(); for (const a of MAP.land) { outerLand.moveTo(a[0] - X0, a[1] - Z0); for (let i = 2; i < a.length; i += 2) outerLand.lineTo(a[i] - X0, a[i + 1] - Z0); outerLand.closePath(); }
+
 // --- the paper map used by the minimap and the full map ---
 export const mapCanvas = (() => {
   const c = document.createElement('canvas'); c.width = GW; c.height = GH; const g = c.getContext('2d');
@@ -108,7 +111,7 @@ function look(b, A) {
   if (HOTEL.has(b.id)) return { st: 'colonial', tint: '#fff6e2', roof: '#a8432f', hip: 1 };
   if (TEMPLE.has(b.id)) return { st: 'colonial', tint: '#fbf1d8', roof: '#b4542f', hip: 1 };
   if (SEEMA.has(b.id)) return { st: 'hut', tint: '#c9a27a', roof: '#1f6f86', hip: 2 };
-  if (x > -130 && x < 70 && z > -200 && z < 320 && A < 70 && h < 4) return { st: 'front', tint: '#ffffff', roof: pick(AWNING), hip: 1 };
+  if (x > -130 && x < 70 && z > -200 && z < 320 && A < 70 && h < 4) return { st: 'stall', tint: '#ffffff', roof: pick(AWNING), hip: 1 };
   if (h > 60) return q < .5 || /Altair|World Trade|WTC|Shangri|Capital/.test(b.n || '') ? { st: 'glass', tint: ['#ffffff', '#dfeef2', '#cfe0e4'][Math.floor(q2 * 3)], roof: '#8f9694' } : { st: 'tower', tint: ['#ffffff', '#f3efe6', '#e6e9ea'][Math.floor(q2 * 3)], roof: '#a5a49e' };
   if (h > 24) return { st: q < .3 ? 'glass' : q < .65 || b.k === 'hotel' || b.k === 'apartments' ? 'tower' : 'office', tint: ['#ffffff', '#f2ead9', '#e4e6e2'][Math.floor(q2 * 3)], roof: '#a29e95' };
   if (/church|mosque|chapel/.test(b.k)) return { st: 'colonial', tint: '#ffffff', roof: '#a2543b', hip: 1 };
@@ -118,12 +121,12 @@ function look(b, A) {
   return { st: 'shop', tint: pick(PLASTER), roof: pick(TINROOF), hip: q < .75 ? 1 : 0, front: q2 < .5 };
 }
 const rgb = c => { const k = new THREE.Color(c); return [k.r, k.g, k.b]; };
-function walls(B, ring, y0, y1, F, col) {
+function walls(B, ring, y0, y1, F, col, shift = 0) { // shift starts on a different bay, so neighbours differ
   const rows = Math.max(1, Math.round((y1 - y0) / F.fh)) / F.rows;
   for (let i = 0, n = ring.length; i < n; i += 2) {
     const ax = ring[i], az = ring[i + 1], bx = ring[(i + 2) % n], bz = ring[(i + 3) % n], L = Math.hypot(bx - ax, bz - az); if (L < .05) continue;
-    const nm = [(bz - az) / L, 0, -(bx - ax) / L], u = L < F.cw * .55 ? .012 : Math.max(1, Math.round(L / F.cw)) / F.cols;
-    B.tri([bx, y0, bz], [ax, y0, az], [ax, y1, az], nm, [0, 0], [u, 0], [u, rows], col); B.tri([bx, y0, bz], [ax, y1, az], [bx, y1, bz], nm, [0, 0], [u, rows], [0, rows], col);
+    const s = shift ? (shift + i / 2) % F.cols / F.cols : 0, nm = [(bz - az) / L, 0, -(bx - ax) / L], u = L < F.cw * .55 ? .012 : Math.max(1, Math.round(L / F.cw)) / F.cols;
+    B.tri([bx, y0, bz], [ax, y0, az], [ax, y1, az], nm, [s, 0], [s + u, 0], [s + u, rows], col); B.tri([bx, y0, bz], [ax, y1, az], [bx, y1, bz], nm, [s, 0], [s + u, rows], [s, rows], col);
   }
 }
 function hipRoof(B, q, y, col, rise = .3) {
@@ -185,14 +188,14 @@ export function buildWorld(scene) {
   for (const b of MAP.buildings) {
     if (STUPA.has(b.id)) continue; // modelled by hand in landmarks.js
     b.ctr = centroid(b.p); const sa = signedArea(b.p), A = Math.abs(sa), ring = sa < 0 ? reverseRing(b.p) : b.p, holes = (b.i || []).map(q => signedArea(q) > 0 ? reverseRing(q) : q), S = look(b, A), y0 = b.m || 0, col = rgb(S.tint), roofC = rgb(S.roof), [x, z] = b.ctr;
-    const thin = y0 > 0 && b.h - y0 < 1, B = get(thin ? 'roof' : S.st, x, z), R = get('roof', x, z); let base = y0;
-    if (S.front && !y0 && b.h > 3.4 && S.st !== 'front') { base = b.h < 5 ? b.h - .4 : 3.6; for (const q of [ring, ...holes]) walls(get('front', x, z), q, 0, base, FACADES.front, [1, 1, 1]); }
-    for (const q of [ring, ...holes]) if (b.h > base) walls(B, q, base, b.h, thin ? { cw: 9, fh: 9, cols: 1, rows: 1 } : FACADES[S.st], thin ? roofC : col);
+    const thin = y0 > 0 && b.h - y0 < 1, bay = 1 + b.id % 4, B = get(thin ? 'roof' : S.st, x, z), R = get('roof', x, z); let base = y0;
+    if (S.front && !y0 && b.h > 3.4 && S.st !== 'front') { base = b.h < 5 ? b.h - .4 : 3.6; for (const q of [ring, ...holes]) walls(get('front', x, z), q, 0, base, FACADES.front, [1, 1, 1], bay); }
+    for (const q of [ring, ...holes]) if (b.h > base) walls(B, q, base, b.h, thin ? { cw: 9, fh: 9, cols: 1, rows: 1 } : FACADES[S.st], thin ? roofC : col, S.st === 'stall' ? bay : 0);
     if (thin) for (const [k] of [[0]]) for (let i = 0; i < ring.length; i += Math.max(2, Math.floor(ring.length / 8) * 2)) { const px = ring[i] * .94 + x * .06, pz = ring[i + 1] * .94 + z * .06; walls(R, [px - .12, pz - .12, px + .12, pz - .12, px + .12, pz + .12, px - .12, pz + .12], 0, y0, { cw: 9, fh: 9, cols: 1, rows: 1 }, [.5, .5, .5]); }
     if (S.hip === 2) hipRoof(R, boxOf(ring), b.h, roofC, .5); else if (S.hip && ring.length === 8 && b.h < 24) hipRoof(R, ring, b.h, roofC); else flatPoly(R, ring, holes, b.h, .1, roofC);
     if (b.h > 30 && !y0 && A > 200 && !S.hip) { const k = Math.sqrt(A) * .22, t = [x - k, z - k, x + k, z - k, x + k, z + k, x - k, z + k]; walls(R, t, b.h, b.h + 4, { cw: 9, fh: 9, cols: 1, rows: 1 }, roofC); flatPoly(R, t, [], b.h + 4, .1, roofC); }
   }
-  const mats = { roof: vcMat() }; for (const [k, F] of Object.entries(FACADES)) mats[k] = new THREE.MeshLambertMaterial({ vertexColors: true, map: tex(512, 512, F.draw) });
+  const mats = { roof: vcMat() }; for (const [k, F] of Object.entries(FACADES)) mats[k] = new THREE.MeshLambertMaterial({ vertexColors: true, map: tex(F.px || 512, 512, F.draw) });
   for (const [k, B] of bufs) { const m = new THREE.Mesh(B.geo(), mats[k.split('|')[0]]); m.castShadow = m.receiveShadow = true; scene.add(m); }
 
   // trees: palms near the sea, spreading rain-trees and others inland

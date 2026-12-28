@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "map": "node tools/convert.mjs data/raw/galle-face.osm.json src/map.json",
+    "map": "node tools/convert.mjs data/raw/galle-face.osm.json data/raw/coast.osm.json src/map.json",
     "build": "node tools/build.mjs",
     "serve": "node tools/serve.mjs"
   },

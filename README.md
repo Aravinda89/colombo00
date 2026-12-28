@@ -42,11 +42,12 @@ To refresh the map, download it again and rebuild:
 
 ```
 curl -A "colombo00-map" -o data/raw/galle-face.osm.json --data-urlencode "data@data/galle-face.overpassql" https://overpass-api.de/api/interpreter
+curl -A "colombo00-map" -o data/raw/coast.osm.json --data-urlencode "data@data/coast.overpassql" https://overpass-api.de/api/interpreter
 npm run map
 npm run build
 ```
 
-To cover another part of the city, change the bounding box in `data/galle-face.overpassql` and at the top of `tools/convert.mjs`.
+To cover another part of the city, change the bounding box in `data/galle-face.overpassql` and at the top of `tools/convert.mjs`. The coastline has its own wider download in `data/coast.overpassql`.
 
 ## Licences
 

@@ -1,7 +1,7 @@
 // Turns raw OpenStreetMap (Overpass JSON) into the compact map the game loads.
 // x = metres east, z = metres SOUTH of the origin (three.js convention), so north is -z.
 import fs from 'node:fs';
-const [,, IN, OUT] = process.argv;
+const [,, IN, COAST, OUT] = process.argv;
 const els = JSON.parse(fs.readFileSync(IN, 'utf8')).elements;
 const BB = { s: 6.9140, w: 79.8360, n: 6.9360, e: 79.8620 };
 const O = { lat: 6.9245, lon: 79.8447 };           // flagpole end of Galle Face Green
@@ -42,13 +42,16 @@ const polys = e => {
   return [];
 };
 
-// --- coastline: chain the open ways north -> south, then close the land far to the east
-const coast = els.filter(e => T(e).natural === 'coastline');
+// --- coastline: comes from a wider download than the streets, so Port City and the harbour keep
+// their real shape. Chain the open ways north -> south, trim them, then close the land in the east.
+const coast = JSON.parse(fs.readFileSync(COAST, 'utf8')).elements.filter(e => T(e).natural === 'coastline');
 const open = coast.filter(e => e.nodes[0] !== e.nodes.at(-1));
 let cur = open.find(e => !open.some(o => o !== e && o.nodes.at(-1) === e.nodes[0])), chain = [];
 while (cur) { chain = chain.concat(cur.geometry); const end = cur.nodes.at(-1); cur = open.find(e => e.nodes[0] === end); }
-const coastLine = flat(chain);
-const land = [coastLine.concat([X(79.849), Z(6.895), X(79.885), Z(6.895), X(79.885), Z(6.955), X(79.8238), Z(6.955)])];
+const N = 6.975, S = 6.885, from = chain.findIndex(p => p.lat < N), to = chain.findIndex(p => p.lat < S);
+if (from < 1 || to < 0) throw new Error('The coastline does not cross the whole area: check data/coast.overpassql');
+const coastLine = flat(chain.slice(from, to));
+const land = [coastLine.concat([coastLine.at(-2), Z(S), X(79.8995), Z(S), X(79.8995), Z(N), coastLine[0], Z(N)])];
 const rocks = coast.filter(e => e.nodes[0] === e.nodes.at(-1)).map(e => ringOf(e.geometry));
 
 // --- areas
